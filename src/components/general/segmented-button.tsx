@@ -9,6 +9,7 @@ const BORDER_WIDTH = 3;
 const BORDER_RADIUS = 25;
 const PADDING = 10;
 const INPUT_PADDING = 14;
+const MAX_WIDTH = 175;
 
 type Props = {
     options: string[]
@@ -62,7 +63,7 @@ export default function SegmentedButton({options, selectedIndex, lastCustom, fal
                     borderBottomRightRadius: (end)?BORDER_RADIUS:0,
                     //paddingHorizontal: (start || end)? PADDING: 0,
                     paddingLeft: (start || end)? PADDING: 0,
-                    paddingRight: (start || (end && !customSelected) || (end && !customFocused) )? PADDING:0,
+                    paddingRight: (start || (end && !customSelected) || (end && !customFocused) || (end && (textInputWidth + INPUT_PADDING >= MAX_WIDTH)) )? PADDING:0,
                     backgroundColor: (index === selectedIndex)?colorScheme.secondary:undefined
                 }]}>
                     {!(index === options.length - 1 && customSelected) && 
@@ -71,6 +72,7 @@ export default function SegmentedButton({options, selectedIndex, lastCustom, fal
                     </Text>}
                     {(index === options.length - 1 && customSelected) && 
                     <View>
+                        {/* Hidden Text Width Adjustor */}
                         <Text style={[style.text, {alignSelf:'flex-start', position:'absolute', color:"#00000000", pointerEvents: 'none'}]} 
                         selectable={false} 
                         onLayout={onLayout}>
@@ -79,8 +81,9 @@ export default function SegmentedButton({options, selectedIndex, lastCustom, fal
                         <TextInput
                             style={[style.textInput, 
                                 {color: colorScheme.onSecondary,
-                                width: (customFocused)?Math.max(73, textInputWidth + INPUT_PADDING):Math.max(63, textInputWidth), 
-                                textAlign:(customFocused)?"left":"center" }]}
+                                width: (customFocused)?Math.min(Math.max(73, textInputWidth + INPUT_PADDING), MAX_WIDTH):Math.min(Math.max(63, textInputWidth), MAX_WIDTH), 
+                                textAlign:(customFocused)?"left":"center",
+                                }]}
                             value={customValue}
                             onFocus={() => {
                                 setCustomFocused(true);

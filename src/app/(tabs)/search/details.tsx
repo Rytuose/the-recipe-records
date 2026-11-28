@@ -183,9 +183,9 @@ export default function DetailScreen() {
           </View>
 
           <View style={[style.row,{flexWrap: 'wrap'}]}>
-            <Category/>
-            <Category editable={true}/>
-            <Category categoryAdd={true}/>
+            {recipe.categories.map((value) => {
+              return <Category key={value} value={value} editable={false}/>
+            })}
           </View>
           <ImageDisplay images={imagePairs.current} deletedImages={[]} setImages={() => {}} setDeletedImages={() => []} editable={false} nextIdValue={imagePairs.current.length}/>
           <View style={style.row}>
