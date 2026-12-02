@@ -23,6 +23,8 @@ pub fn run() {
       recipe_db_desktop::get_recipe_by_id_desktop,
       recipe_db_desktop::star_recipe_desktop,
       recipe_db_desktop::query_recipes_desktop,
+      recipe_db_desktop::get_category_recommendations,
+      recipe_db_desktop::get_all_categories,
       open_website::open_website])
     .plugin(tauri_plugin_fs::init())
     .plugin(tauri_plugin_opener::init())

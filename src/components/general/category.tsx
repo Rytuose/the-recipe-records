@@ -1,5 +1,6 @@
 
 import { getColorScheme } from "@/constants/color-scheme";
+import { getAllCategories } from "@/db/recipe-db";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useEffect, useRef, useState } from "react";
 import { LayoutChangeEvent, Pressable, StyleSheet, Text, View } from "react-native";
@@ -10,13 +11,14 @@ type Prop = {
     value?: string
     editable?: boolean
     categoryAdd?: boolean
+    categories? : string[]
     createCategory?: (category: string) => void
     deleteCategory?: (category: string) => void
 }
 
 const MAX_WIDTH = 215;
 
-export default function Category({value, editable, categoryAdd, createCategory, deleteCategory}: Prop){
+export default function Category({value, editable, categoryAdd, categories, createCategory, deleteCategory}: Prop){
     
     const timer = useRef(-1);
 
@@ -24,6 +26,8 @@ export default function Category({value, editable, categoryAdd, createCategory, 
     const editVal = useRef<boolean>(false);
     const [newCategory, setNewCategory] = useState<string>("");
     const [textInputWidth, setTextInputWidth] = useState<number>(0);
+    const [suggestions, setSuggestions] = useState<string[]>([]);
+    const existingCategories = useRef<string[]>([]);
 
     const colorScheme = getColorScheme();
 
@@ -38,9 +42,11 @@ export default function Category({value, editable, categoryAdd, createCategory, 
         }
     }
 
-    const selectCategory = () => {
+    const selectCategory = async () => {
         console.log("Category Select");
         setNewCategory("");
+        existingCategories.current = await getAllCategories();
+        setSuggestions([]);
         setEdit(true);
     }
 
@@ -56,6 +62,13 @@ export default function Category({value, editable, categoryAdd, createCategory, 
         }, 50)
     }
 
+    const addSuggestion = (value: string) => {
+        if(createCategory && value.length > 0){
+            createCategory(value);
+        }
+        setEdit(false)
+    }
+
     const onLayout = (event:LayoutChangeEvent) => {
         let width = event.nativeEvent.layout.width;
         console.log("New width " + width);
@@ -63,12 +76,50 @@ export default function Category({value, editable, categoryAdd, createCategory, 
         setTextInputWidth(width);
     }
 
+    const findSuggestions = (str:string, max: number) => {
+        let low = 0;
+        let high = existingCategories.current.length;
+
+        while (low < high) {
+            const middle = Math.floor((low + high) / 2);
+            if (existingCategories.current[middle] < str) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+
+        let set = new Set<string>([]);
+        for (let category in categories) {
+            set.add(category);
+        }
+
+        const matches: string[] = [];
+        for (let index = low; index < existingCategories.current.length && matches.length < max; index++) {
+            if (!existingCategories.current[index].startsWith(str)) {
+                break;
+            }
+            if (!set.has(existingCategories.current[index])){
+                matches.push(existingCategories.current[index]);
+            }
+        }
+        setSuggestions(matches);
+    }
+
     const textColor = categoryAdd?'black':colorScheme.onPrimary;
     const textStyle = {paddingBottom: 1, color:textColor, fontFamily:"Body"}
 
+    const width = Math.min(Math.max(93, textInputWidth + 14), MAX_WIDTH + 93)
+
     return <Pressable disabled={edit || !categoryAdd} onPress={selectCategory}>
         <View
-            style={[style.view, {paddingRight: editable?5:10, borderWidth: categoryAdd?3:0, backgroundColor: categoryAdd?colorScheme.surfaceContainerHigh:colorScheme.primary}]}
+            style={[style.view, {
+                paddingRight: editable?5:10, 
+                borderWidth: categoryAdd?3:0, 
+                backgroundColor: categoryAdd?colorScheme.surfaceContainerHigh:colorScheme.primary,
+                borderBottomLeftRadius: (edit && newCategory != "" && suggestions.length > 0)?0:15,
+                borderBottomRightRadius: (edit && newCategory != "" && suggestions.length > 0)?0:15
+            }]}
             >
             {!edit && <View style={{maxWidth: MAX_WIDTH + 93}}>
                 <Text style={textStyle} ellipsizeMode="tail" numberOfLines={1}>{(categoryAdd)?"Add Category":value}</Text>
@@ -82,12 +133,18 @@ export default function Category({value, editable, categoryAdd, createCategory, 
                 <TextInput
                  autoFocus={true}
                  value={newCategory}
-                 onChangeText={setNewCategory}
+                 onChangeText={async (value) => {
+                    setNewCategory(value);
+                    // let recommendations = await getCategoryRecommendations(value, categories ?? [], 3);
+                    // setSuggestions(recommendations);
+                    findSuggestions(value, 3);
+                }}
                  style = {[style.textInput, textStyle,
-                    {width: Math.min(Math.max(93, textInputWidth + 14), MAX_WIDTH + 93)}]}
+                    {width: width}]}
                  onBlur={addCategory}
                  />
             </View>}
+            
             {editable &&
             <Pressable style={{ width: 26, alignItems:'center'}} onPress={removeCategory}>
                 <Ionicons name="close" size={24} color={textColor}/>
@@ -107,13 +164,35 @@ export default function Category({value, editable, categoryAdd, createCategory, 
         
             {categoryAdd && !edit && <Ionicons name="add" size={24} color={textColor}/>}
         </View>
+        {edit && newCategory !== "" && 
+            suggestions.map((value, index) => {
+                return <Pressable key={value} 
+                    onPress={() => {
+                        clearTimeout(timer.current); 
+                        addSuggestion(value);
+                        console.log("Pressed Category " + value);}}
+                    onFocus={() => {clearTimeout(timer.current)}}
+                    onBlur={async ()=>{addCategory()}}>
+                    <View style={[style.suggestion,{
+                        backgroundColor: (index % 2 === 0)?colorScheme.tertiary:colorScheme.surfaceContainerHigh,
+                        width: width + 54,
+                        marginTop: 27*index,
+                        borderBottomRightRadius: (index === suggestions.length - 1)?15:0,
+                        borderBottomLeftRadius: (index === suggestions.length - 1)?15:0,
+                        borderBottomWidth: (index === suggestions.length - 1)?3:0,
+                    }]}>
+                        <Text style={style.text}>{value}</Text>
+                    </View>
+                </Pressable>
+            })
+        }
     </Pressable>
 }
 
 export const style = StyleSheet.create({
     view:{
         height: 30,
-        borderRadius: 25,
+        borderRadius: 15,
         borderColor: "black",
         flexDirection: 'row',
         alignItems: 'center',
@@ -130,4 +209,14 @@ export const style = StyleSheet.create({
     text:{
         fontFamily:"Body",
     },
+    suggestion:{
+        height: 27,
+        position: 'absolute',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingLeft: 10,
+        borderLeftWidth: 3,
+        borderRightWidth: 3,
+        borderColor: "black"
+    }
 })

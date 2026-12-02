@@ -206,11 +206,11 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
             </View>
           </View>
           <Text style={[style.subtitle, {marginHorizontal: DETAIL_HORIZONTAL_MARGIN}]}>Categories</Text>
-          <View style={[style.row,{flexWrap: 'wrap'}]}>
+          <View style={[style.row,{flexWrap: 'wrap', zIndex: 2}]}>
             {categories.map((value, index) => {
               return <Category key={value} editable={true} value={value} deleteCategory={deleteCategory}/>
             })}
-            <Category categoryAdd={true} createCategory={createCategory}/>
+            <Category categoryAdd={true} createCategory={createCategory} categories={categories}/>
           </View>
           <ImageDisplay images={imagePairs} deletedImages={deletedImages} 
             setImages={setImagePairs} setDeletedImages={setDeletedImages} editable={true} nextIdValue={imagePairs.length}/>

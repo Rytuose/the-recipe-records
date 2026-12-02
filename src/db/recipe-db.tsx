@@ -220,3 +220,33 @@ export async function starRecipe(id: number, starred: boolean){
     
 }
 
+export async function getCategoryRecommendations(str: string, categories: string[], count:number){
+    if (Platform.OS === 'web'){
+        try{
+            let recommendations = await invoke<string[]>('get_category_recommendations', 
+            {
+                str: str,
+                currentCategories: categories,
+                count: count
+            });
+            console.log(recommendations.toString());
+            
+            return recommendations;
+        }
+        catch(e){}
+    }
+
+    return await MobileDatabase.getCategoryRecommendationsMobile(str, categories, count)
+}
+
+export async function getAllCategories(){
+    if (Platform.OS === 'web'){
+        try{
+            let categories = await invoke<string[]>('get_all_categories');
+            return categories;
+        }
+        catch(e){}
+    }
+    return await MobileDatabase.getAllCategoriesMobile();
+}
+

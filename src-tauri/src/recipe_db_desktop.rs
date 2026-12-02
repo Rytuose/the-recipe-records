@@ -1,6 +1,7 @@
 use rusqlite::params_from_iter;
 use rusqlite::{Connection};
 use serde::Serialize;
+use std::collections::HashSet;
 use std::sync::Mutex;
 use std::sync::LazyLock;
 
@@ -451,4 +452,66 @@ pub fn star_recipe_desktop(recipe_id: i32, starred: i32) {
   let db = DB.lock().unwrap();
   let _ = (*db).execute("UPDATE recipes SET starred = ?1 WHERE recipe_id = ?2", 
     [starred.to_string(), recipe_id.to_string()]);
+}
+
+#[tauri::command]
+pub fn get_category_recommendations(str: String, current_categories: Vec<String>, count:usize ) -> Vec<String>{
+  println!("Getting category recommendations for string {}", str);
+  let db = DB.lock().unwrap();
+  let mut query = (*db).prepare("
+    SELECT C.category_name 
+    FROM categories C
+    WHERE C.category_name LIKE ?1
+    ORDER BY C.category_name").unwrap();
+  
+  let categories = query.query_map([format!("{}%", str)], |row| {
+      row.get::<_, String>(0)
+    }).unwrap();
+  
+  let mut recommendations: Vec<String> = Vec::new();
+
+  let mut set: HashSet<String> = HashSet::new();
+
+  for category in current_categories{
+    set.insert(category);
+  }
+
+  for category in categories{
+    let category_name = category.unwrap_or(String::new());
+    if !set.contains(&category_name){
+      recommendations.push(category_name);
+      if recommendations.len() == count {
+        break;
+      }
+    }
+  }
+
+  println!("{:?}", recommendations);
+
+  return recommendations;
+}
+
+#[tauri::command]
+pub fn get_all_categories() -> Vec<String> {
+  let db = DB.lock().unwrap();
+  let mut query = (*db).prepare("
+    SELECT C.category_name 
+    FROM categories C
+    ORDER BY C.category_name").unwrap();
+  
+  let categories = query.query_map([], |row| {
+      row.get::<_, String>(0)
+    }).unwrap();
+  
+  let mut list: Vec<String> = Vec::new();
+
+
+  for category in categories{
+    let category_name = category.unwrap_or(String::new());
+    list.push(category_name);
+  }
+
+  println!("{:?}", list);
+
+  return list;
 }
