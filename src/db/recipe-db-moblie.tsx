@@ -266,6 +266,14 @@ export async function starRecipeMobile(id: number, starred: boolean){
     
 }
 
+export async function getCategoryRecommendationsMobile(str: string, categories: string[], count:number){
+    return ["Temp 1", "Temp 2", "Temp 3"] 
+}
+
+export async function getAllCategoriesMobile() {
+    return ["Temp 1", "Temp 2", "Temp 3"] 
+}
+
 async function dbCheck(){
     if(db === undefined){
         await initDatabaseMobile();

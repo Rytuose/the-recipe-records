@@ -15,6 +15,7 @@ type DBReturn = {
     images: string;
     ingredients: Ingredient[];
     instructions: string;
+    categories: String[];
 }
 
 export async function initDatabase(){
@@ -53,7 +54,6 @@ export async function addRecipe(recipe:Recipe){
             
             console.log("Image Paths Added for recipe id: " + recipe.id);
             
-            
             await invoke('add_recipe_desktop',
                 {
                     recipeId: (Number.isNaN(recipe.id) || recipe.id === null)?-1:recipe.id,
@@ -67,7 +67,8 @@ export async function addRecipe(recipe:Recipe){
                     images: JSON.stringify(imagePaths),
                     ingredients: recipe.ingredients.map((value) => {
                         return {...value, quantity: measurementToBaseline(value.measurement, value.quantity)}
-                    })
+                    }),
+                    categories: recipe.categories
                 }
             );
 
@@ -177,7 +178,11 @@ export async function getRecipeById(id:number){
             recipe.imagePaths = JSON.parse(returnValue.images);
             recipe.images = await retrieveImages(recipe.imagePaths);
             recipe.ingredients = [];
+            recipe.categories = returnValue.categories.map(value => value.toString());
             
+            console.log("Obtained categories " + recipe.categories);
+            
+
             //retrieveImages(recipe.images)
 
             returnValue.ingredients.forEach((value) => {
@@ -213,5 +218,35 @@ export async function starRecipe(id: number, starred: boolean){
 
     await MobileDatabase.starRecipeMobile(id, starred);
     
+}
+
+export async function getCategoryRecommendations(str: string, categories: string[], count:number){
+    if (Platform.OS === 'web'){
+        try{
+            let recommendations = await invoke<string[]>('get_category_recommendations', 
+            {
+                str: str,
+                currentCategories: categories,
+                count: count
+            });
+            console.log(recommendations.toString());
+            
+            return recommendations;
+        }
+        catch(e){}
+    }
+
+    return await MobileDatabase.getCategoryRecommendationsMobile(str, categories, count)
+}
+
+export async function getAllCategories(){
+    if (Platform.OS === 'web'){
+        try{
+            let categories = await invoke<string[]>('get_all_categories');
+            return categories;
+        }
+        catch(e){}
+    }
+    return await MobileDatabase.getAllCategoriesMobile();
 }
 

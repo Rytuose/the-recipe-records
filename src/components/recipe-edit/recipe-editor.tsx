@@ -49,7 +49,7 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
     }),{instruction: "", key: recipe.instructions.length , height: INSTRUCTION_FORM_STARTING_HEIGHT}]);
   const [cookingTimeMinutes, setCookingTimeMinutes] = useState<string>((recipe.cooking_time%60).toString());
   const [cookingTimeHours, setCookingTimeHours] = useState<string>(Math.trunc(recipe.cooking_time/60).toString());
-
+  const [categories, setCategories] = useState<string[]>(recipe.categories);
 
   //const [images, setImages] = useState<(string | null)[]>([null, ...recipe.images]) 
   //const [imagePaths, setImagePaths] = useState<string[]>(["", ...recipe.imagePaths])
@@ -82,6 +82,7 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
     const instructionStrings = new Array<string>(instructions.length-1);
     const imageStrings = new Array<string>();
     const paths = new Array<string>();
+    const categoryStrings = new Array<string>();
 
     ingredients.forEach((value, index) => {
       if(index < ingredientStrings.length){
@@ -99,6 +100,9 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
         paths.push(value.path)
       }
     })
+    categories.forEach((value, index)=>{
+      categoryStrings.push(value)
+    })
 
     let totalMinutes = Number.parseInt(cookingTimeHours) * 60 + Number.parseInt(cookingTimeMinutes);
     if (Number.isNaN(totalMinutes)){
@@ -113,6 +117,7 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
     recipe.images = imageStrings;
     recipe.imagePaths = paths;
     recipe.deletedImages = deletedImages.map((value) => {return value});
+    recipe.categories = categoryStrings;
     recipe.cooking_time = totalMinutes;
 
     try{
@@ -129,6 +134,24 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
 
   const cancelRecipe = () => {
     router.back();
+  }
+
+  const createCategory = (category: string) => {
+    console.log("Creating category " + category);
+
+    if (categories.indexOf(category) >= 0){
+      notificationUpdate("Recipe already in category", NOTIFICATION_ERROR)
+    }
+    else{
+      setCategories([...categories, category]);
+    }
+  }
+
+  const deleteCategory = (category: string) => {
+    setCategories(categories.filter((value, index) => {
+      return value !== category;
+    }))
+
   }
 
   return (
@@ -183,10 +206,11 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
             </View>
           </View>
           <Text style={[style.subtitle, {marginHorizontal: DETAIL_HORIZONTAL_MARGIN}]}>Categories</Text>
-          <View style={[style.row,{flexWrap: 'wrap'}]}>
-            <Category editable={true}/>
-            <Category editable={true}/>
-            <Category categoryAdd={true}/>
+          <View style={[style.row,{flexWrap: 'wrap', zIndex: 2}]}>
+            {categories.map((value, index) => {
+              return <Category key={value} editable={true} value={value} deleteCategory={deleteCategory}/>
+            })}
+            <Category categoryAdd={true} createCategory={createCategory} categories={categories}/>
           </View>
           <ImageDisplay images={imagePairs} deletedImages={deletedImages} 
             setImages={setImagePairs} setDeletedImages={setDeletedImages} editable={true} nextIdValue={imagePairs.length}/>

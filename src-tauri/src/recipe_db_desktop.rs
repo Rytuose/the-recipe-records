@@ -1,6 +1,7 @@
 use rusqlite::params_from_iter;
 use rusqlite::{Connection};
 use serde::Serialize;
+use std::collections::HashSet;
 use std::sync::Mutex;
 use std::sync::LazyLock;
 
@@ -43,7 +44,8 @@ pub struct Recipe{
   author: String,
   instructions: String,
   images: String,
-  ingredients: Vec<Ingredient>
+  ingredients: Vec<Ingredient>,
+  categories: Vec<String>
 }
 
 //let mut db;
@@ -114,11 +116,11 @@ pub fn delete_database_desktop() {
 #[tauri::command]
 pub fn add_recipe_desktop(mut recipe_id: i64, recipe_name: String, website: String, cooking_time: i32, 
     date_updated: i64, author: String, starred:i32, instructions: String, images: String,
-    ingredients: Vec<Ingredient>) {
+    ingredients: Vec<Ingredient>, categories: Vec<String>) {
   
   let mut db = DB.lock().unwrap();
   let transaction = (*db).transaction().unwrap();
-  
+
   // New Recipe
   if recipe_id == -1 {
     let _ = transaction.execute("INSERT INTO recipes (recipe_name, website, cooking_time, date_updated, author, starred, instructions, images) 
@@ -157,6 +159,78 @@ pub fn add_recipe_desktop(mut recipe_id: i64, recipe_name: String, website: Stri
 
       count += 1;
     }
+  }
+
+  {
+    println!("Start to add categories");
+    let mut existing_categories = (transaction).prepare("
+      SELECT R.category_name 
+      FROM recipe_categories R 
+      WHERE R.recipe_id == ?1").unwrap();
+    let mut category_insert = (transaction).prepare("
+      INSERT OR IGNORE INTO categories 
+      VALUES (?1)").unwrap();
+    let mut recipe_category_insert = (transaction).prepare("
+      INSERT OR IGNORE INTO recipe_categories 
+      VALUES (?1, ?2)").unwrap();
+    let mut recipe_category_delete = (transaction).prepare("
+      DELETE 
+      FROM recipe_categories 
+      WHERE category_name = ?1 AND recipe_id = ?2").unwrap();
+    let mut delete_unused_categories = (transaction).prepare("
+      DELETE
+      FROM categories
+      WHERE NOT EXISTS (
+        SELECT *
+        FROM recipe_categories RC
+        WHERE RC.category_name = categories.category_name
+      )
+    ").unwrap();
+    
+
+    println!("Statements prepared");
+
+    let result = existing_categories.query_map([recipe_id], |row| {
+      row.get::<_, String>(0)
+    }).unwrap();
+
+
+    let mut existing_categories:Vec<(String, bool)> = Vec::new();
+    println!("Existing Categories" );
+    for category in result {
+      let category_name = category.unwrap();
+      println!("{}", category_name);
+      existing_categories.push((category_name, false));
+    }
+    println!("End of existing categories");
+
+    for category in categories{
+      let exists = existing_categories.iter().position(|x| x.0 == category);
+      let index = exists.unwrap_or(existing_categories.len());
+      if index == existing_categories.len() {
+        println!("{} is a new category", category);
+        let _ = category_insert.execute([category.clone()]).unwrap();
+        let _ = recipe_category_insert.execute([category.clone(), recipe_id.to_string()]).unwrap();
+      }
+      else{
+        println!("{} already exists", category);
+        existing_categories[index].1 = true;
+      }
+    }
+
+    let mut delete = false;
+    for category in existing_categories{
+      if !category.1 {
+        recipe_category_delete.execute([category.0.clone(), recipe_id.to_string()]).unwrap();
+        delete = true;
+      }
+    }
+
+    if delete{
+      println!("Deleting unused categories");
+      let _ = delete_unused_categories.execute([]).unwrap();
+    }
+
   }
 
   let _ = transaction.commit();
@@ -314,7 +388,8 @@ pub fn get_recipe_by_id_desktop(recipe_id: i32) -> Recipe {
       author: row.get(3)?,
       instructions: row.get(4)?,
       images: row.get(5)?,
-      ingredients: Vec::new()
+      ingredients: Vec::new(),
+      categories: Vec::new()
     })
   }).unwrap_or(Recipe{
     id: -1, 
@@ -324,7 +399,8 @@ pub fn get_recipe_by_id_desktop(recipe_id: i32) -> Recipe {
     author: "".to_string(), 
     instructions: "".to_string(), 
     images: "".to_string(),
-    ingredients: Vec::new()});
+    ingredients: Vec::new(),
+    categories: Vec::new()});
 
   if result.id == -1 { 
     return result;
@@ -351,6 +427,20 @@ pub fn get_recipe_by_id_desktop(recipe_id: i32) -> Recipe {
     result.ingredients.push(ingr);
   }
 
+  let mut category_query = (*db).prepare("SELECT R.category_name FROM recipe_categories R WHERE R.recipe_id == ?1").unwrap();
+
+  let categories = category_query.query_map([recipe_id], |row| {
+    row.get::<_, String>(0)
+  }).unwrap();
+
+  for category in categories {
+    let category_name = category.unwrap();
+    println!("{}", category_name);
+    result.categories.push(category_name);
+  }
+
+  result.categories.sort();
+
   return result;
 
 
@@ -362,4 +452,66 @@ pub fn star_recipe_desktop(recipe_id: i32, starred: i32) {
   let db = DB.lock().unwrap();
   let _ = (*db).execute("UPDATE recipes SET starred = ?1 WHERE recipe_id = ?2", 
     [starred.to_string(), recipe_id.to_string()]);
+}
+
+#[tauri::command]
+pub fn get_category_recommendations(str: String, current_categories: Vec<String>, count:usize ) -> Vec<String>{
+  println!("Getting category recommendations for string {}", str);
+  let db = DB.lock().unwrap();
+  let mut query = (*db).prepare("
+    SELECT C.category_name 
+    FROM categories C
+    WHERE C.category_name LIKE ?1
+    ORDER BY C.category_name").unwrap();
+  
+  let categories = query.query_map([format!("{}%", str)], |row| {
+      row.get::<_, String>(0)
+    }).unwrap();
+  
+  let mut recommendations: Vec<String> = Vec::new();
+
+  let mut set: HashSet<String> = HashSet::new();
+
+  for category in current_categories{
+    set.insert(category);
+  }
+
+  for category in categories{
+    let category_name = category.unwrap_or(String::new());
+    if !set.contains(&category_name){
+      recommendations.push(category_name);
+      if recommendations.len() == count {
+        break;
+      }
+    }
+  }
+
+  println!("{:?}", recommendations);
+
+  return recommendations;
+}
+
+#[tauri::command]
+pub fn get_all_categories() -> Vec<String> {
+  let db = DB.lock().unwrap();
+  let mut query = (*db).prepare("
+    SELECT C.category_name 
+    FROM categories C
+    ORDER BY C.category_name").unwrap();
+  
+  let categories = query.query_map([], |row| {
+      row.get::<_, String>(0)
+    }).unwrap();
+  
+  let mut list: Vec<String> = Vec::new();
+
+
+  for category in categories{
+    let category_name = category.unwrap_or(String::new());
+    list.push(category_name);
+  }
+
+  println!("{:?}", list);
+
+  return list;
 }
