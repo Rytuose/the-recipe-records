@@ -32,6 +32,7 @@ export type RecipeSearchCriteria = {
     timeComparator: string;
     timeDisplayUnit: string;
     displayAmount:number;
+    categories: string[];
 }
 
 export function printSearchCriteria(criteria:RecipeSearchCriteria){
@@ -40,6 +41,8 @@ export function printSearchCriteria(criteria:RecipeSearchCriteria){
     console.log("\tStarred: " + ((criteria.starredValid)?((criteria.starred)?"Starred":"Not Starred"):"N/A"))
     console.log("\tTime: " + ((criteria.timeComparator === "")?'N/A':criteria.timeComparator + " " + criteria.time));
     console.log("\tDisplay Amount: " + criteria.displayAmount);
+    console.log("\tCategories: " + criteria.categories.toString());
+    
 }
 
 export function getCriteriaCount(criteria:RecipeSearchCriteria){
@@ -47,6 +50,7 @@ export function getCriteriaCount(criteria:RecipeSearchCriteria){
 
     if (criteria.starredValid){count ++}
     if (criteria.timeComparator !== ""){count ++}
+    if (criteria.categories.length > 0){count ++}
 
     return count
 }

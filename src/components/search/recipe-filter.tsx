@@ -1,10 +1,11 @@
 import { getColorScheme } from "@/constants/color-scheme";
 import { INITIAL_RECIPE_DISPLAY_COUNT } from "@/constants/constants";
+import { getAllCategories } from "@/db/recipe-db";
 import { RecipeSearchCriteria } from "@/recipe/recipe";
 import { Text, TextInput, useNativeState } from "@expo/ui";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import Feather from "@expo/vector-icons/Feather";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import ButtonWrapper from "../general/button-wrapper";
 import Dropdown from "../general/dropdown";
@@ -26,10 +27,25 @@ export default function RecipeFilter({criteria, close, setCriteria}:Props){
     const [starred, setStarred] = useState<string>((criteria.starredValid)?(criteria.starred ? starredOptions[1]:starredOptions[2]):starredOptions[0]);
     const [cookingTimeComparison, setCookingTimeComparison] = useState<string>((criteria.timeComparator === "")?comparisonOptions[1]:((criteria.timeComparator === "<=")?comparisonOptions[1]: ((criteria.timeComparator === ">=")?comparisonOptions[3]:criteria.timeComparator)))
     const [cookingTimeUnit, setCookingTimeUnit] = useState<string>(criteria.timeDisplayUnit)
+    const [category, setCategory] = useState<string[]>(criteria.categories)
+    
     const cookingTimeLength = useNativeState<string>(criteria.timeComparator === "" ? "":(criteria.timeDisplayUnit === "minutes")?criteria.time.toString():(Math.round(criteria.time / 60)).toString())
     const [topDropdown,setTopDropdown] = useState<number>(-1);
-    
+    const [categories, setCategories] = useState<string[]>([]);
+
+
     const colorScheme = getColorScheme();
+
+    useEffect(
+        useCallback(() => {
+            const getCategories = async () => {
+                let categories = await getAllCategories();
+                setCategories(categories);
+            };
+            console.log("Filter Effect");
+            getCategories();
+        }, []), 
+    [])
 
     const setFilter = () => {
         console.log("Set Filter");
@@ -52,7 +68,8 @@ export default function RecipeFilter({criteria, close, setCriteria}:Props){
             time: cookingTime,
             timeComparator: (invalid)?"":((cookingTimeComparison === "≤") ? "<=" : (cookingTimeComparison === "≥") ? ">=" : cookingTimeComparison),
             timeDisplayUnit: (invalid)?"minutes":cookingTimeUnit,
-            displayAmount: INITIAL_RECIPE_DISPLAY_COUNT
+            displayAmount: INITIAL_RECIPE_DISPLAY_COUNT,
+            categories: category
         });
         close();
     }
@@ -62,6 +79,7 @@ export default function RecipeFilter({criteria, close, setCriteria}:Props){
         cookingTimeLength.value = ""
         setCookingTimeComparison(comparisonOptions[1]);
         setCookingTimeUnit(timeUnit[0])
+        setCategory([])
     }
     
 
@@ -111,6 +129,21 @@ export default function RecipeFilter({criteria, close, setCriteria}:Props){
                 minWidth={200}
                 borderRadius={BORDER_RADIUS}
                 onOpen={() => {setTopDropdown(1)}}/>
+        </View>
+        <View style={[style.horizontalPair, {zIndex: (topDropdown == 2)? 1: 0}]}>
+            <Text textStyle={style.section}>Category</Text>
+            <Dropdown
+                options={categories}
+                selectorHeight={101}
+                dropdownHeight={HEIGHT}
+                labelArray={category}
+                setLabelArray={setCategory}
+                inverse={true}
+                minWidth={200}
+                checkbox={true}
+                checkboxSize={20}
+                borderRadius={BORDER_RADIUS}
+                onOpen={() => {setTopDropdown(2)}}/>
         </View>
         <View style={[style.horizontalPair, {justifyContent: 'center'}]}>
             <ButtonWrapper width={'40%'} onPress={resetFilter} backgroundColor={colorScheme.tertiary}>

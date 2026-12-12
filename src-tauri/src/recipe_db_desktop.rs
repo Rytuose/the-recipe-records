@@ -32,7 +32,8 @@ pub struct RecipeSearchCriteria{
   time: i32,
   time_comparator: String,
   time_display_unit: String,
-  display_amount: i32
+  display_amount: i32,
+  categories: Vec<String>
 }
 
 #[derive(serde::Deserialize, Serialize)]
@@ -279,7 +280,7 @@ pub fn get_recipes_desktop() -> Vec<RecipeSummaryDetail> {
 
 #[tauri::command]
 pub fn query_recipes_desktop(criteria: RecipeSearchCriteria) -> Vec<RecipeSummaryDetail>{
-  println!("query recipes desktop with size {}", criteria.display_amount);
+  println!("query recipes desktop with categories {:?}", criteria.categories);
   
   let mut fetch_query = String::from("SELECT R.recipe_id, R.recipe_name, R.cooking_time, R.starred, R.images
         FROM recipes R
@@ -313,8 +314,21 @@ pub fn query_recipes_desktop(criteria: RecipeSearchCriteria) -> Vec<RecipeSummar
     where_clause = " AND ";
   }
 
+  for category in criteria.categories {
+    println!("Category {}", category);
+    params.push(category);
+    query.push_str(&(format!("{} R.recipe_id IN (
+      SELECT RC.recipe_id 
+      FROM recipe_categories RC 
+      WHERE RC.category_name = ?{})", where_clause, params.len().to_string())));
+    where_clause = " AND ";
+  }
+
   count_query.push_str(&query);
   fetch_query.push_str(&query);
+
+  println!("{}", count_query);
+  println!("{}", params.join(","));
 
   let db = DB.lock().unwrap();
 
