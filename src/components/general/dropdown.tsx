@@ -1,8 +1,9 @@
 import { getColorScheme } from "@/constants/color-scheme";
 import AntDesign from "@expo/vector-icons/AntDesign";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { FlatList, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { TextInput } from "react-native-gesture-handler";
 
 
 type Props = {
@@ -27,6 +28,8 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
     minWidth, labelArray, setLabel, setLabelArray, onOpen}: Props){
 
     const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
+    const [searchValue, setSearchValue] = useState<string>("");
+    const [filteredOptions, setFilteredOptions] = useState<string[]>([]);
     const {height} = useWindowDimensions();
     const colorScheme = getColorScheme();
     const view = useRef<View>(null);
@@ -34,8 +37,28 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
 
     const focus = useRef<number>(0);
 
+    useEffect(() => {
+        if (searchValue.length > 0){
+            let search = searchValue.toLowerCase()
+            let filtered = options.filter((value) => {
+                return value.toLowerCase().startsWith(search);
+            })
+            if (filtered.length > 0){
+                setFilteredOptions(filtered)
+            }
+            else{
+                setFilteredOptions([""])
+            }
+        }
+        else{
+            setFilteredOptions(options)
+        }
+
+    }, [options, searchValue])
+
     const toggleDropdown = () => {
         setDropdownOpen(!dropdownOpen);
+        setSearchValue("");
         if (view.current){
             if (Platform.OS == 'web'){
                 const rect = view.current.getBoundingClientRect()
@@ -75,6 +98,11 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
     }, [labelArray, setLabelArray, setLabel]);
 
     const renderItem = useCallback(({item}:{item:string}) => {
+        if (item.length == 0){
+            return <View style={[style.row, {marginVertical:5}]}>
+                <Text style={style.dropdownText} selectable={false}>No matching categories</Text>
+            </View>
+        }
         return <Pressable onPress={() => selectItem(item)}>
             <View style={style.row}>
                 {/* TODO: Rendering image causes flickering, preload image */}
@@ -85,6 +113,19 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
             </View>
         </Pressable>
     }, [labelArray, selectItem])
+
+    const submit = useCallback(({items}:{items:string[]}) => {
+        if (items.length > 0){
+            let item = items[0];
+            if (labelArray && setLabelArray) {
+                if (!labelArray.includes(item)){
+                    let newCategories = [item, ...labelArray].sort()
+                    setLabelArray(newCategories)
+                }
+            }
+        }
+        setSearchValue("")
+    }, [labelArray])
 
     const color = (inverse)?'white':'black';
     const bottom = selectorHeight + yPos.current < height;
@@ -114,7 +155,6 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
             labelString = labelArray.reduce((str, val) => {return str + val + ", "}, "")
             labelString = labelString.substring(0, labelString.length - 2)
         }
-        console.log("Label Array on render 2 " + labelArray.toString());
     }
 
     return <View style={[style.mainView, {minWidth: minWidth}]} onFocus={onFocus} onBlur={onBlur}>
@@ -128,7 +168,21 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
                     borderTopRightRadius:(dropdownOpen && !bottom? 0: borderRadius),
                     }]}
                     >
-                    <Text style={[style.text, {color: color}]} selectable={false}>{labelString}</Text>
+                    {(!dropdownOpen || !labelArray) && <Text style={[style.text, {color: color}]} selectable={false}>{labelString}</Text>}
+                    {(dropdownOpen && labelArray) && <Pressable style={{flex: 1}}>
+                        <TextInput
+                            style={[style.text, style.textInput, {color: color}]}
+                            placeholder="Search Category Here"
+                            value={searchValue}
+                            onChangeText={setSearchValue}
+                            onSubmitEditing={() => {if (searchValue.length > 0) {
+                                submit({items: filteredOptions})
+                            }}}
+                            autoFocus = {true}
+                            blurOnSubmit = {(searchValue.length == 0)} // Needed for web
+                            submitBehavior= {(searchValue.length > 0)?"submit":"blurAndSubmit"}
+                        />
+                    </Pressable>}
                     <View style={{alignItems: 'flex-end'}}>
                         {dropdownOpen && <AntDesign name={"up"} size={imageSize} color = {color}/>}
                         {!dropdownOpen && <AntDesign name={"down"} size={imageSize} color = {color}/>}
@@ -140,7 +194,9 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
                 <FlatList
                 style= {[style.dropdown,
                     {
-                        marginTop: (bottom)? dropdownHeight: -selectorHeight, 
+                        marginTop: (bottom)? dropdownHeight: 0,
+                        //justifyContent: "flex-end",
+                        bottom: (bottom)?undefined:dropdownHeight,
                         borderColor: color,
                         borderBottomWidth: (bottom) ? 1 : 0,
                         borderTopWidth: (bottom) ? 0 : 1,
@@ -148,15 +204,13 @@ export default function Dropdown({options, label, selectorHeight = 76, dropdownH
                         borderTopRightRadius:(dropdownOpen && bottom?0:borderRadius),
                         borderBottomLeftRadius:(dropdownOpen && !bottom? 0 : borderRadius),
                         borderBottomRightRadius:(dropdownOpen && !bottom? 0: borderRadius),
-                        height: selectorHeight,
+                        maxHeight: selectorHeight,
                     }
                 ]} 
-                data={options} 
+                data={filteredOptions} 
                 renderItem={renderItem}
-                
                 />
             </>
-
         }
     </View>
 }
@@ -199,5 +253,12 @@ export const style = StyleSheet.create({
         alignItems: 'center',
         marginStart: 5,
         gap: 5
+    },
+    textInput:{
+        flex: 1,
+        marginHorizontal: -6,
+        borderWidth: 0,
+        paddingLeft: 16,
+        outlineStyle: 'none' as any,
     }
 })
