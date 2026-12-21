@@ -4,7 +4,7 @@ import { getCriteriaCount, RecipeSearchCriteria } from "@/recipe/recipe";
 import { BottomSheet } from '@expo/ui';
 import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { StyleSheet, Text, TextInput, View } from "react-native";
 import ButtonWrapper from "../general/button-wrapper";
 import RecipeFilter from "./recipe-filter";
@@ -22,7 +22,9 @@ export default function SearchBar({criteria, setCriteria} : Props){
 
     const [searchVal, setSearchVal] = useState<string>("")
     const [isPresented, setIsPresented] = useState<boolean>(false)
+    const prevVal = useRef<string>("");
     const colorScheme = getColorScheme();
+
 
     const filterPress = () => {
       console.log("Filter press");
@@ -32,6 +34,7 @@ export default function SearchBar({criteria, setCriteria} : Props){
 
     const searchPress = async () => {
       console.log("Search press " + searchVal);
+      prevVal.current = searchVal;
       setCriteria({...criteria, name: searchVal, displayAmount: INITIAL_RECIPE_DISPLAY_COUNT});
     }
     
@@ -41,7 +44,7 @@ export default function SearchBar({criteria, setCriteria} : Props){
       <BottomSheet isPresented={isPresented} onDismiss={() => {setIsPresented(false)}}>
         <RecipeFilter criteria={criteria} setCriteria={setCriteria} close={() => {setIsPresented(false)}}/>
       </BottomSheet>
-      <ButtonWrapper width={ICON_DIMENSION} height={ICON_DIMENSION} noBorder={true} onPress={filterPress}>
+      <ButtonWrapper width={ICON_DIMENSION} height={ICON_DIMENSION} borderWidth={0} onPress={filterPress}>
         <Feather name="filter" size={ICON_SIZE}/>
         {(criteriaCount > 0) && 
           <Text 
@@ -54,12 +57,13 @@ export default function SearchBar({criteria, setCriteria} : Props){
       </ButtonWrapper>
       <TextInput
           style={style.textInput}
-          defaultValue={searchVal}
+          value={searchVal}
           onChangeText={setSearchVal}
           placeholder="Recipe Name Here"
           onSubmitEditing={searchPress}
+          onBlur={() => {setSearchVal(prevVal.current)}}
       />
-      <ButtonWrapper width={ICON_DIMENSION} height={ICON_SIZE} noBorder={true} onPress={searchPress}>
+      <ButtonWrapper width={ICON_DIMENSION} height={ICON_SIZE} borderWidth={0} onPress={searchPress}>
         <Ionicons name="search-sharp" size={ICON_SIZE}/>
       </ButtonWrapper>
     </View>

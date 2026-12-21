@@ -1,18 +1,26 @@
 import { PropsWithChildren } from 'react';
-import { DimensionValue, Pressable, StyleSheet } from "react-native";
+import { ColorValue, DimensionValue, Pressable, StyleSheet } from "react-native";
 
 type Props = PropsWithChildren<{
     width: DimensionValue
     height?: DimensionValue
-    noBorder?: Boolean
+    borderWidth?: number
     backgroundColor?: string
+    borderRadius?: number
+    borderColor?: ColorValue
     onPress?: () => void
 }>
 
 
-export default function ButtonWrapper({width, height, noBorder, backgroundColor, children, onPress}: Props){
+export default function ButtonWrapper({width, height, borderWidth = 3, backgroundColor, children, borderRadius = 25, borderColor='black', onPress}: Props){
   return <Pressable 
-    style={[style.view, {width: width, height: height, borderWidth: noBorder?0:3, backgroundColor: backgroundColor}]}
+    style={[style.view, 
+        {width: width, 
+        height: height, 
+        borderWidth: borderWidth, 
+        borderRadius: borderRadius,
+        borderColor: borderColor, 
+        backgroundColor: backgroundColor}]}
     onPress={onPress}>
       {children}
     </Pressable>
@@ -20,8 +28,7 @@ export default function ButtonWrapper({width, height, noBorder, backgroundColor,
 
 export const style = StyleSheet.create({
     view:{
-        height: 40,
-        borderRadius: 25,
+        height: 40, 
         borderColor: "black",
         borderWidth: 3,
         flexDirection: 'row',

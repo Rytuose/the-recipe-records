@@ -1,6 +1,6 @@
 import { StyleSheet } from "react-native";
 import { getColorScheme } from "./color-scheme";
-import { RECIPE_SUMMARY_BORDER_WIDTH, RECIPE_SUMMARY_HEIGHT, RECIPE_SUMMARY_PADDING, RECIPE_SUMMARY_WIDTH } from "./constants";
+import { FILTER_TEXT_BORDER_RADIUS, FILTER_TEXT_HEIGHT, RECIPE_SUMMARY_BORDER_WIDTH, RECIPE_SUMMARY_HEIGHT, RECIPE_SUMMARY_PADDING, RECIPE_SUMMARY_WIDTH } from "./constants";
 
 export const MAIN_STYLE = StyleSheet.create({
   title:{
@@ -49,5 +49,16 @@ export const MAIN_STYLE = StyleSheet.create({
     paddingVertical: RECIPE_SUMMARY_PADDING,
     paddingHorizontal: RECIPE_SUMMARY_PADDING,
     justifyContent: 'center'
+  },
+  filterText:{
+    fontSize: 20,
+    color: 'white',
+    fontFamily: "Body"
+  },
+  filterTextInput:{
+    flex: 1,
+    height: FILTER_TEXT_HEIGHT,
+    borderRadius: FILTER_TEXT_BORDER_RADIUS,
+    minWidth: 200
   }
 });

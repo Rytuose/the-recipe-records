@@ -176,7 +176,7 @@ export default function RecipeEditor({recipe, isUpdate}:Props) {
         },
         headerRight: () => {
           return <View style = {{paddingRight: 10}}>
-            {(!titleEditable) && <ButtonWrapper width={40} onPress={editTitle} noBorder={true}>
+            {(!titleEditable) && <ButtonWrapper width={40} onPress={editTitle} borderWidth={0}>
                 <Feather name={"edit"} size={24} color={colorScheme.onPrimary}/>
               </ButtonWrapper>}
             </View>

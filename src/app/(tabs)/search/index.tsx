@@ -22,7 +22,8 @@ export default function SearchScreen() {
       timeComparator: "", 
       timeDisplayUnit: "minutes",
       displayAmount: INITIAL_RECIPE_DISPLAY_COUNT,
-      categories: []
+      categories: [],
+      ingredients: []
     }
   );
   const refresh = useContext(RefreshContext)

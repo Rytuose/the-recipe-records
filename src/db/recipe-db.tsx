@@ -124,14 +124,23 @@ export async function getRecipes(){
 
 export async function queryRecipes(criteria:RecipeSearchCriteria){
 
+    let newCriteria = {...criteria, ingredients: criteria.ingredients.filter((value) => {
+        return (value.name.length > 0 && (!value.amountValid || !Number.isNaN(value.amount)))
+    })}
+
     console.log("Query Recipe:");
     printSearchCriteria(criteria);
+
+    console.log("Query Recipe Filtered:");
+    printSearchCriteria(newCriteria);
+
+    //TODO: log which ingredients weren't used to filter, maybe include positions?
     
 
     if (Platform.OS === 'web'){
         try{
             let returnValue = await invoke<RecipeSummaryDetail[]>('query_recipes_desktop', {
-                criteria: criteria
+                criteria: newCriteria
             })
 
             for (let val of returnValue){
@@ -150,7 +159,7 @@ export async function queryRecipes(criteria:RecipeSearchCriteria){
         }
     }
 
-    await MobileDatabase.queryRecipesMobile(criteria);
+    await MobileDatabase.queryRecipesMobile(newCriteria);
 
     return [];
 

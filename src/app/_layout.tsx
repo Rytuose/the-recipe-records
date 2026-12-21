@@ -1,4 +1,5 @@
 import Notification, { NOTIFICATION_ERROR } from "@/components/general/notification";
+import { BOTTOM_NAV_BAR_HEIGHT } from "@/constants/constants";
 import { useFonts } from "expo-font";
 import { Stack } from "expo-router";
 import { createContext, Dispatch, SetStateAction, useRef, useState } from "react";
@@ -30,7 +31,7 @@ export default function RootLayout() {
 
   return <RefreshContext.Provider value = {refreshRecipeSearch}>
     <NotificationContext.Provider value = {(text:string, color:string) => {updateNotification(text, color);}}>
-      <Notification text={notificationText} color={notificationColor}/>
+      <Notification text={notificationText} color={notificationColor} offset={BOTTOM_NAV_BAR_HEIGHT}/>
       <Stack>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       </Stack>

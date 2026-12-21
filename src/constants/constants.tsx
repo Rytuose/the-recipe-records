@@ -15,3 +15,6 @@ export const RECIPE_SUMMARY_WIDTH = 460;
 export const RECIPE_SUMMARY_HEIGHT = 150;
 export const RECIPE_SUMMARY_BORDER_WIDTH = 4;
 export const RECIPE_SUMMARY_PADDING = 15;
+
+export const FILTER_TEXT_HEIGHT = 40
+export const FILTER_TEXT_BORDER_RADIUS = 10

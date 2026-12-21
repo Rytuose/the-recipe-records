@@ -89,7 +89,7 @@ export default function IngredientForm({position, initialQuantity, initialMeasur
                 }}
             />
             {!measurementOpen && !validMeasurement(measurementText) &&
-            <ButtonWrapper width={24} height={INGREDIENT_HEIGHT} noBorder={true} onPress={displayInvalid}>
+            <ButtonWrapper width={24} height={INGREDIENT_HEIGHT} borderWidth={0} onPress={displayInvalid}>
                 <AntDesign name="exclamation-circle" size={24} color="black" />
             </ButtonWrapper>}
         </View>

@@ -25,6 +25,16 @@ pub struct RecipeSummaryDetail{
 
 #[derive(serde::Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct IngredientSearchCriteria{
+  name: String,
+  amount_valid: bool,
+  amount: i32,
+  amount_comparator: String,
+  amount_display_unit: String
+}
+
+#[derive(serde::Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct RecipeSearchCriteria{
   name: String,
   starred_valid: bool,
@@ -33,7 +43,8 @@ pub struct RecipeSearchCriteria{
   time_comparator: String,
   time_display_unit: String,
   display_amount: i32,
-  categories: Vec<String>
+  categories: Vec<String>,
+  ingredients: Vec<IngredientSearchCriteria>
 }
 
 #[derive(serde::Deserialize, Serialize)]
@@ -281,7 +292,7 @@ pub fn get_recipes_desktop() -> Vec<RecipeSummaryDetail> {
 #[tauri::command]
 pub fn query_recipes_desktop(criteria: RecipeSearchCriteria) -> Vec<RecipeSummaryDetail>{
   println!("query recipes desktop with categories {:?}", criteria.categories);
-  
+
   let mut fetch_query = String::from("SELECT R.recipe_id, R.recipe_name, R.cooking_time, R.starred, R.images
         FROM recipes R
          ");
@@ -322,6 +333,16 @@ pub fn query_recipes_desktop(criteria: RecipeSearchCriteria) -> Vec<RecipeSummar
       FROM recipe_categories RC 
       WHERE RC.category_name = ?{})", where_clause, params.len().to_string())));
     where_clause = " AND ";
+  }
+
+  for ingr in criteria.ingredients{
+    println!("{} {} {} {}", ingr.name, ingr.amount_comparator, ingr.amount, ingr.amount_display_unit);
+    params.push(format!("%{}%", ingr.name));
+    query.push_str(&(format!("{} R.recipe_id IN (
+      SELECT RI.recipe_id
+      FROM recipe_ingredients RI
+      WHERE RI.ingredient_name LIKE ?{})", where_clause, params.len().to_string())));
+    where_clause = "AND";
   }
 
   count_query.push_str(&query);

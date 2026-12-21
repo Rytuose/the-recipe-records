@@ -52,7 +52,7 @@ export default function RecipeImage({base64, height, deleteEnabled, id, deletePh
     return <View>
         <Image key={id} transition={0} source={{uri: "data:image/png;base64," + base64}} style={[style.image, {height: height, width: height * image.width / image.height}]}/>
         {deleteEnabled && <View style = {style.delete}>
-            <ButtonWrapper width={36} noBorder={true} onPress={removeImage}>
+            <ButtonWrapper width={36} borderWidth={0} onPress={removeImage}>
                 <Ionicons name="close" size={36} color={colorScheme.tertiary}/>
             </ButtonWrapper>
         </View>}
