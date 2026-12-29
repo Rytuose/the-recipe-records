@@ -8,9 +8,13 @@ use std::sync::LazyLock;
 const DATABASE_NAME:&str = "the-recipe-records.db";
 
 #[derive(serde::Deserialize, Serialize)]
+#[serde(rename_all = "camelCase")]
+#[derive(Debug)]
 pub struct Ingredient{
   name: String,
-  quantity: f32,
+  min_quantity: f32,
+  max_quantity: f32,
+  quantity_string: String,
   measurement: String
 }
 
@@ -104,8 +108,11 @@ pub fn init_database_desktop() {
         CREATE TABLE IF NOT EXISTS recipe_ingredients ( 
             ingredient_name TEXT, 
             recipe_id INTEGER, 
-            amount REAL, 
+            min_amount REAL,
+            max_amount REAL, 
+            quantity_string TEXT,
             display_unit TEXT, 
+            unit_type TEXT,
             position INTEGER,
             PRIMARY KEY (recipe_id, position), 
             FOREIGN KEY (ingredient_name) REFERENCES ingredients(ingredient_name) ON DELETE NO ACTION, 
@@ -163,11 +170,16 @@ pub fn add_recipe_desktop(mut recipe_id: i64, recipe_name: String, website: Stri
 
   {
     let mut ingredient_insert = (transaction).prepare("INSERT OR IGNORE INTO ingredients VALUES (?1)").unwrap();
-    let mut recipe_ingredient_insert = (transaction).prepare("INSERT OR REPLACE INTO recipe_ingredients VALUES (?1, ?2, ?3, ?4, ?5)").unwrap();
+    let mut recipe_ingredient_insert = (transaction).prepare("
+      INSERT OR REPLACE INTO recipe_ingredients VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+    ").unwrap();
 
+    println!("Ingredients: ");
     for ingr in &ingredients{
+      println!("{:?}", ingr);
       let _ = ingredient_insert.execute([ingr.name.clone()]).unwrap();
-      let _ = recipe_ingredient_insert.execute([ingr.name.clone(), recipe_id.to_string(), ingr.quantity.to_string(), ingr.measurement.clone(), count.to_string()]).unwrap();
+      let _ = recipe_ingredient_insert.execute([ingr.name.clone(), recipe_id.to_string(), ingr.min_quantity.to_string(),
+       ingr.max_quantity.to_string(), ingr.quantity_string.clone(), ingr.measurement.clone(), String::from(""), count.to_string()]).unwrap();
 
       count += 1;
     }
@@ -444,7 +456,7 @@ pub fn get_recipe_by_id_desktop(recipe_id: i32) -> Recipe {
   //println!("{} {} {} {}", result.id, result.name, result.instructions, result.images);
 
   let mut ingredient_query = (*db).prepare("
-    SELECT R.ingredient_name, R.amount, R.display_unit
+    SELECT R.ingredient_name, R.min_amount, R.max_amount, R.quantity_string, R.display_unit, R.unit_type
     FROM recipe_ingredients R
     WHERE R.recipe_id = $recipe_id
     ORDER BY R.position ASC").unwrap();
@@ -452,8 +464,10 @@ pub fn get_recipe_by_id_desktop(recipe_id: i32) -> Recipe {
   let ingredient_result = ingredient_query.query_map([recipe_id], |row|{
     Ok(Ingredient{ 
       name: row.get(0)?, 
-      quantity: row.get(1)?, 
-      measurement: row.get(2)?
+      min_quantity: row.get(1)?,
+      max_quantity: row.get(2)?,
+      quantity_string: row.get(3)?,
+      measurement: row.get(4)?,
     })
   }).unwrap();
 

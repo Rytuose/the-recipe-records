@@ -1,3 +1,4 @@
+import { applyIngredientNumberRegex } from "@/components/misc/number-regex";
 import { Ingredient } from "./ingredient";
 import { parseMeasurement } from "./measurement";
 import { Recipe } from "./recipe";
@@ -5,26 +6,26 @@ import { Recipe } from "./recipe";
 // Maximum amount of space between tag and actual information
 const FILTER_TOLERANCE = .1;
 
-const vulgarFractions = new Map([
-    ["¼", 1/4],
-    ["½", 1/2],
-    ["¾", 3/4],
-    ["⅐", 1/7], 
-    ["⅑", 1/9], 
-    ["⅒", 1/10],
-    ["⅓", 1/3], 
-    ["⅔", 2/3], 
-    ["⅕", 1/5], 
-    ["⅖", 2/5], 
-    ["⅗", 3/5], 
-    ["⅘", 4/5], 
-    ["⅙", 1/6], 
-    ["⅚", 5/6], 
-    ["⅛", 1/8], 
-    ["⅜", 3/8], 
-    ["⅝", 5/8], 
-    ["⅞", 7/8]
-])
+const vulgarFractions: [string, string][] = [
+    ["¼", " 1/4 "],
+    ["½", " 1/2 "],
+    ["¾", " 3/4 "],
+    ["⅐", " 1/7 "],
+    ["⅑", " 1/9 "],
+    ["⅒", " 1/10 "],
+    ["⅓", " 1/3 "],
+    ["⅔", " 2/3 "],
+    ["⅕", " 1/5 "],
+    ["⅖", " 2/5 "],
+    ["⅗", " 3/5 "],
+    ["⅘", " 4/5 "],
+    ["⅙", " 1/6 "],
+    ["⅚", " 5/6 "],
+    ["⅛", " 1/8 "],
+    ["⅜", " 3/8 "],
+    ["⅝", " 5/8 "],
+    ["⅞", " 7/8 "]
+]
 
 
 export async function parseRecipe(recipeString: String):Promise<[Recipe, string]>{
@@ -177,36 +178,71 @@ function parseIngredients(lines: string[]):[Ingredient[], boolean]{
 function parseIngredient(string: string){
     console.log("Parsing Ingredient |" + string + "|");
     
+    string = vulgarFractions.reduce((accumulator, [value, replaceValue]) => {
+        return accumulator.replaceAll(value, replaceValue)
+    }, string)
 
-    let numberString = ""
+    string = string.trim()
 
-    let numberRegexes = [/^[0-9]+[/][0-9]+/, //Fraction
-        /^[0-9]+ [0-9]+[/][0-9]+/, // Mixed Fraction
-        /^[0-9]+(\.[0-9]+)?/, // Decimal and Whole Numbers
-        /^[0-9]+(\.[0-9]+)?-[0-9]+(\.[0-9]+)?/ // Ranges
-    ] 
+    let numberRegex = /^[-/ 0-9.]+/
+    let numberString = string.match(numberRegex)?.[0]??""
+    numberString = applyIngredientNumberRegex(numberString)
 
-    numberRegexes.forEach((value)=>{
-        string.match(value)?.forEach((value) => {
-            try{
-                if (value.length > numberString.length){
-                    numberString = value
+    console.log("String |" + string + "|")
+    console.log("Number String |" + numberString + "|");
+    
+    let symbolCount = 0;
+    for (const char of numberString){
+        if (char !== " "){
+            symbolCount ++
+        }
+    }
+
+    let numberBreak = 0;
+    if (symbolCount > 0){
+        for (const char of string){
+            numberBreak ++
+            if (char !== " "){
+                symbolCount --
+                if (symbolCount === 0){
+                    break
                 }
             }
-            catch (e){}
-        })     
-    })
+        }
+    }
 
-    //console.log("\t Number Section |" + numberString + "|");
+    let [min, max] = parseNumber(numberString)
+    string = string.substring(numberBreak).trim()
+    
+    let measurement = parseMeasurement(string);
+    string = string.substring(measurement.length).trim();
+    
+    let ingredient = new Ingredient();
+
+    ingredient.minQuantity = min;
+    ingredient.maxQuantity = max;
+    ingredient.quantityString = numberString;
+    ingredient.measurement = measurement;
+    ingredient.name = string;
+
+    console.log("\t " + ingredient.toString());
+    
+
+    return ingredient
+
+}
+
+export function parseNumber(numberString: string):[number, number]{
 
     let amount = -1;
-
+    numberString = numberString.trim()
+    
     if (numberString.includes("-")){
         let numbers = numberString.split("-")
-        amount = (Number.parseFloat(numbers[0]) + Number.parseFloat(numbers[1]))/2
+        return [parseNumber(numbers[0])[0], parseNumber(numbers[1])[0]]
     }
     else if(numberString.includes("/")){
-        let numbers = numberString.split(/[ /]/)
+        let numbers = numberString.split(/[ /]/).filter((value) => {return value.length > 0})
         if (numbers.length == 2){
             amount = Number.parseInt(numbers[0])/Number.parseInt(numbers[1])
         }
@@ -218,42 +254,7 @@ function parseIngredient(string: string){
         amount = Number.parseFloat(numberString)
     }
 
-    string = string.substring(numberString.length).trim()
-
-    if (string.length > 0){
-        let firstChar = string.charAt(0)    
-        
-        if (vulgarFractions.has(firstChar)){
-            if (amount == -1){
-                amount = vulgarFractions.get(firstChar)??-1;
-            }
-            else{
-                amount += vulgarFractions.get(firstChar)??0;
-            }
-            string = string.substring(1).trim()
-        }
-    }
-
-        
-    //console.log("\t Parsed Number |" + amount + "|");
-    //console.log("\t Remaining String |" + string + "|");
-    
-    let measurement = parseMeasurement(string);
-    string = string.substring(measurement.length).trim();
-
-    //console.log("\t Parsed Measurement |" + measurement + "|");
-    //console.log("\t Remaining String |" + string + "|");
-    
-    let ingredient = new Ingredient();
-    ingredient.quantity = parseFloat(amount.toFixed(4));
-    ingredient.measurement = measurement;
-    ingredient.name = string;
-
-    console.log("\t " + ingredient.toString());
-    
-
-    return ingredient
-
+    return [amount, amount];
 }
 
 function parseInstrutions(lines: string[], start:number):[string[], boolean]{

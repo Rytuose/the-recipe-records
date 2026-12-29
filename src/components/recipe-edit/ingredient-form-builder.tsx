@@ -1,5 +1,6 @@
 import { INGREDIENT_HEIGHT } from "@/constants/constants";
 import { Ingredient } from "@/recipe/ingredient";
+import { parseNumber } from "@/recipe/recipe_parser";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSharedValue } from "react-native-reanimated";
@@ -27,9 +28,9 @@ export default function IngredientFromBuilder(props: Props){
     
     const updateIngredient = (position: number, quantity: string, measurement: string, ingredientName: string) => {
         const ingredient = ingredients[position].ingredient;
-        const quantityInteger = parseFloat(quantity);
+        const [minQuantity, maxQuantity] = parseNumber(quantity);
         
-        if (ingredient.quantity === quantityInteger && ingredient.measurement === measurement && ingredient.name === ingredientName){
+        if (ingredient.minQuantity === minQuantity && ingredient.maxQuantity === maxQuantity && ingredient.measurement === measurement && ingredient.name === ingredientName){
             return;
         }
 
@@ -37,9 +38,11 @@ export default function IngredientFromBuilder(props: Props){
             if(index === position){
                 return {...val, ingredient: {
                     ...val.ingredient, 
-                    quantity: quantityInteger, 
+                    name: ingredientName,
+                    minQuantity: minQuantity,
+                    maxQuantity: maxQuantity,
+                    quantityString: quantity,
                     measurement: measurement,
-                    name: ingredientName 
                 }}
             }
             return val;
@@ -51,10 +54,12 @@ export default function IngredientFromBuilder(props: Props){
             newIngredients.push({ingredient: new Ingredient(), key: keyCounter.current});
             translateY.value = [...translateY.value, 0];
         }
-        if (quantityInteger === -1 && measurement === "" && ingredientName === ""){
+        if (minQuantity === -1 && measurement === "" && ingredientName === ""){
             newIngredients = newIngredients.filter((val, index) => { return index !== position })
             translateY.value = translateY.value.filter((val, index) => {return index !== position})
         }
+        
+        console.log(newIngredients[position])
 
         setIngredients(newIngredients);
 
@@ -200,7 +205,7 @@ export default function IngredientFromBuilder(props: Props){
                 return <View key={value.key} style={{zIndex: (selectedInstruction === index)?1:0}}>
                     <IngredientForm 
                         position={index} 
-                        initialQuantity={value.ingredient.quantity.toString()} 
+                        initialQuantity={value.ingredient.quantityString} 
                         initialMeasurement={value.ingredient.measurement} 
                         initialIngredient={value.ingredient.name}
                         translateY={translateY}

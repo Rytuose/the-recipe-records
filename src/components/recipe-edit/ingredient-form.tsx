@@ -10,7 +10,7 @@ import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { SharedValue, useAnimatedStyle } from "react-native-reanimated";
 import ButtonWrapper from "../general/button-wrapper";
 import { NOTIFICATION_WARNING } from "../general/notification";
-import { applyNumberRegex } from "../misc/number-regex";
+import { applyIngredientNumberRegex } from "../misc/number-regex";
 
 
 
@@ -60,17 +60,16 @@ export default function IngredientForm({position, initialQuantity, initialMeasur
     return <Animated.View style={[style.view, viewStyle]}>
         <TextInput 
             style={[style.number, {backgroundColor:colorScheme.surfaceContainerHigh}]}
-            keyboardType="numeric"
             placeholder="Quantity"
             value = {(quantity === '-1')? "" : quantity}
             onChangeText={(text) => {
-                setQuantity(applyNumberRegex(text));
+                //setQuantity(applyNumberRegex(text));
+                setQuantity(text.replaceAll(/[^-/ 0-9.]/g,""));
             }}
             onBlur={() => {
-                let val = (quantity.length === 0)? -1: parseFloat((quantity)).toFixed(4);
-                val = (val === 0)? -1: val;
-                setQuantity(val.toString());
-                update(position, val.toString(), measurementText, ingredient);
+                let newQuatity = applyIngredientNumberRegex(quantity)
+                setQuantity(newQuatity)
+                update(position, newQuatity, measurementText, ingredient)
             }}
         />
         <View style={style.measurementContainer}>

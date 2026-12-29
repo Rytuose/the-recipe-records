@@ -36,6 +36,7 @@ export default function AddScreen() {
     //TODO: Get a better way to pass this so it isn't in the path/search bar
     //TODO: Notification for each thing that parser was unable to parse
 
+    setData("")
     router.navigate({pathname: "/add/details", params:{recipe: JSON.stringify(recipe)}})
   }
 
