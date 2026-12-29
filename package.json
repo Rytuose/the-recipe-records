@@ -8,6 +8,7 @@
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-fs": "^2.5.1",
     "@tauri-apps/plugin-opener": "^2.7.2",
+    "@types/jest": "29.5.14",
     "expo": "~56.0.12",
     "expo-constants": "~56.0.17",
     "expo-crypto": "~56.0.4",
@@ -25,6 +26,8 @@
     "expo-symbols": "~56.0.7",
     "expo-system-ui": "~56.0.5",
     "expo-web-browser": "~56.0.6",
+    "jest": "~29.7.0",
+    "jest-expo": "~56.0.6",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.85.3",
@@ -51,7 +54,11 @@
     "lint": "expo lint",
     "tauri-dev": "tauri dev",
     "tauri-build": "tauri build",
-    "build:web": "expo export -p web"
+    "build:web": "expo export -p web",
+    "test": "jest --watchAll"
+  },
+  "jest": {
+    "preset": "jest-expo"
   },
   "private": true
 }

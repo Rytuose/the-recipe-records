@@ -53,7 +53,8 @@ export async function addRecipe(recipe:Recipe){
             let imagePaths = await storeImages(recipe.images, recipe.imagePaths, recipe.deletedImages)
             
             console.log("Image Paths Added for recipe id: " + recipe.id);
-            
+            console.log("Ingredients: " + recipe.ingredients);
+
             await invoke('add_recipe_desktop',
                 {
                     recipeId: (Number.isNaN(recipe.id) || recipe.id === null)?-1:recipe.id,
@@ -66,7 +67,10 @@ export async function addRecipe(recipe:Recipe){
                     instructions: JSON.stringify(recipe.instructions),
                     images: JSON.stringify(imagePaths),
                     ingredients: recipe.ingredients.map((value) => {
-                        return {...value, quantity: measurementToBaseline(value.measurement, value.quantity)}
+                        return {...value, 
+                            minQuantity: measurementToBaseline(value.measurement, value.minQuantity),
+                            maxQuantity: measurementToBaseline(value.measurement, value.maxQuantity),
+                        }
                     }),
                     categories: recipe.categories
                 }
@@ -196,9 +200,13 @@ export async function getRecipeById(id:number){
 
             returnValue.ingredients.forEach((value) => {
                 let ingredient = new Ingredient();
+
                 ingredient.name = value.name;
+                ingredient.minQuantity = baselineToMeasurement(value.measurement, value.minQuantity)
+                ingredient.maxQuantity = baselineToMeasurement(value.measurement, value.maxQuantity)
+                ingredient.quantityString = value.quantityString;
                 ingredient.measurement = value.measurement;
-                ingredient.quantity = baselineToMeasurement(value.measurement, value.quantity);
+                
                 recipe.ingredients.push(ingredient);
             })
             
