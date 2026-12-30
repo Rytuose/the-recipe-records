@@ -141,7 +141,7 @@ export async function addRecipeMobile(recipe:Recipe){
             await recipeIngredientInsert.executeAsync({
                 $ingredient_name: value.name,
                 $recipe_id: newId,
-                $amount: measurementToBaseline(value.measurement, value.quantity),
+                $amount: measurementToBaseline(value.measurement, value.minQuantity),
                 $display_unit: value.measurement,
                 $position: count
             })
@@ -245,7 +245,7 @@ export async function getRecipeByIdMobile(id:number){
     for (const ingr of ingredientResult){
         const ingredient = new Ingredient();
         ingredient.name = ingr.ingredient_name;
-        ingredient.quantity = baselineToMeasurement(ingr.display_unit, ingr.amount),
+        ingredient.minQuantity = baselineToMeasurement(ingr.display_unit, ingr.amount),
         ingredient.measurement = ingr.display_unit;
 
         recipe.ingredients.push(ingredient);

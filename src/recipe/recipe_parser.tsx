@@ -1,6 +1,6 @@
 import { applyIngredientNumberRegex } from "@/components/misc/number-regex";
 import { Ingredient } from "./ingredient";
-import { parseMeasurement } from "./measurement";
+import { getMeasurementType, parseMeasurement } from "./measurement";
 import { Recipe } from "./recipe";
 
 // Maximum amount of space between tag and actual information
@@ -223,6 +223,7 @@ function parseIngredient(string: string){
     ingredient.maxQuantity = max;
     ingredient.quantityString = numberString;
     ingredient.measurement = measurement;
+    ingredient.unitType = getMeasurementType(measurement);
     ingredient.name = string;
 
     console.log("\t " + ingredient.toString());

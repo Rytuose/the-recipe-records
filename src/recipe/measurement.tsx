@@ -185,3 +185,28 @@ function categorizeMeasurement(str: string){
             return "";
     }
 }
+
+export function getMeasurementType(measurement: string){
+
+    const categorizedMeasurement = categorizeMeasurement(measurement);
+
+    switch (categorizedMeasurement){
+        case "teaspoon":
+        case "tablespoon":
+        case "fluid ounce":
+        case "cup":
+        case "pint":
+        case "quart":
+        case "gallon":
+            return "volume";
+
+        case "gram":
+        case "ounce":
+        case "pound":
+            return "mass";
+        
+        default:
+            return "";
+    }
+
+}

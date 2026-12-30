@@ -15,7 +15,8 @@ pub struct Ingredient{
   min_quantity: f32,
   max_quantity: f32,
   quantity_string: String,
-  measurement: String
+  measurement: String,
+  unit_type: String
 }
 
 #[derive(serde::Deserialize, Serialize)]
@@ -179,7 +180,7 @@ pub fn add_recipe_desktop(mut recipe_id: i64, recipe_name: String, website: Stri
       println!("{:?}", ingr);
       let _ = ingredient_insert.execute([ingr.name.clone()]).unwrap();
       let _ = recipe_ingredient_insert.execute([ingr.name.clone(), recipe_id.to_string(), ingr.min_quantity.to_string(),
-       ingr.max_quantity.to_string(), ingr.quantity_string.clone(), ingr.measurement.clone(), String::from(""), count.to_string()]).unwrap();
+       ingr.max_quantity.to_string(), ingr.quantity_string.clone(), ingr.measurement.clone(), ingr.unit_type.clone(), count.to_string()]).unwrap();
 
       count += 1;
     }
@@ -468,6 +469,7 @@ pub fn get_recipe_by_id_desktop(recipe_id: i32) -> Recipe {
       max_quantity: row.get(2)?,
       quantity_string: row.get(3)?,
       measurement: row.get(4)?,
+      unit_type: row.get(5)?
     })
   }).unwrap();
 

@@ -1,5 +1,6 @@
 import { INGREDIENT_HEIGHT } from "@/constants/constants";
 import { Ingredient } from "@/recipe/ingredient";
+import { getMeasurementType } from "@/recipe/measurement";
 import { parseNumber } from "@/recipe/recipe_parser";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
@@ -43,6 +44,7 @@ export default function IngredientFromBuilder(props: Props){
                     maxQuantity: maxQuantity,
                     quantityString: quantity,
                     measurement: measurement,
+                    unitType: getMeasurementType(measurement)
                 }}
             }
             return val;

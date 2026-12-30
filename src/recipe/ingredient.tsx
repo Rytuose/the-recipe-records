@@ -5,6 +5,7 @@ export class Ingredient{
     maxQuantity: number = -1;
     quantityString: string = "";
     measurement: string = "";
+    unitType: string = "";
 
     toString(portion:number = 1){
         //TODO: this needs to support fractions

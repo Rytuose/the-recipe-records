@@ -206,6 +206,7 @@ export async function getRecipeById(id:number){
                 ingredient.maxQuantity = baselineToMeasurement(value.measurement, value.maxQuantity)
                 ingredient.quantityString = value.quantityString;
                 ingredient.measurement = value.measurement;
+                ingredient.unitType = value.unitType;
                 
                 recipe.ingredients.push(ingredient);
             })
